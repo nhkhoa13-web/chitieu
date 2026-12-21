@@ -2138,3 +2138,44 @@ html[data-perf="lite"] .orb-bar i{ transition:none; }
 .info-inner{ display:flex; flex-direction:column; gap:10px; min-width:0; }
 .info-inner > .info-note{ margin-top:4px; }
 @media (max-width:480px){ .info-inner{ gap:8px; } }
+
+
+/* ============ Hàng bộ lọc sổ ghi chép — bố cục lưới, ổn định trên mọi độ rộng màn hình ============
+   Trước đây dùng flex-wrap nên trên màn hình hẹp/độ phân giải khác (vd Xiaomi 17T Pro) ô tìm kiếm bị bóp còn vài px
+   và nút "Gộp" rớt xuống hàng riêng. Nay: hàng 1 = Danh mục + 3 nút công cụ; hàng 2 = Ngày + Ô tìm kiếm. */
+html{ -webkit-text-size-adjust:100%; text-size-adjust:100%; }
+body{ min-height:100vh; min-height:100dvh; }
+
+.ledger-filter-row{
+  display:grid; flex-wrap:nowrap; align-items:center; gap:8px;
+  grid-template-columns:clamp(124px, 36%, 150px) minmax(0,1fr) 36px 36px 36px;
+}
+/* Hàng 1: Ngày + Danh mục */
+.ledger-filter-row > .ledger-filter-day{ grid-column:1; grid-row:1; flex:none; min-width:0; }
+.ledger-filter-row > .ledger-filter-cat{ grid-column:2 / 6; grid-row:1; flex:none; min-width:0; }
+/* Hàng 2: ô Tìm kiếm + 3 nút (Dọn ghi chú, Sắp xếp, Gộp) */
+.ledger-filter-row > .ledger-search{ grid-column:1 / 3; grid-row:2; flex:none; min-width:0; }
+.ledger-filter-row > #noteCleanBtn{ grid-column:3; grid-row:2; }
+.ledger-filter-row > #ledgerSortToggle{ grid-column:4; grid-row:2; }
+.ledger-filter-row > #mergeModeToggle{ grid-column:5; grid-row:2; }
+
+.ledger-filter-row .icon-btn,
+.ledger-filter-row .sort-toggle-btn{ width:36px; height:36px; padding:0; justify-self:stretch; }
+.ledger-filter-row .day-trigger-sm{ height:36px; min-width:0; }
+.ledger-filter-row .ledger-search .ledger-filter-input{ height:36px; }
+.ledger-filter-row .cat-trigger-label{ min-width:0; }
+.ledger-filter-row .cat-trigger-label > span:last-child{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+/* Bảng chọn ngày nằm ở cột trái -> mở sang phải (trước đây mở sang trái, sẽ tràn mép màn hình) */
+.ledger-filter-day .day-panel-right{ left:0; right:auto; max-width:calc(100vw - 40px); }
+
+/* Màn hình rộng: tất cả trên 1 hàng (Ngày, Danh mục, Tìm kiếm, 3 nút) */
+@media (min-width:600px){
+  .ledger-filter-row{ grid-template-columns:148px minmax(170px,1.3fr) minmax(140px,1.6fr) 36px 36px 36px; }
+  .ledger-filter-row > .ledger-filter-day{ grid-column:1; grid-row:1; }
+  .ledger-filter-row > .ledger-filter-cat{ grid-column:2; grid-row:1; }
+  .ledger-filter-row > .ledger-search{ grid-column:3; grid-row:1; }
+  .ledger-filter-row > #noteCleanBtn{ grid-column:4; grid-row:1; }
+  .ledger-filter-row > #ledgerSortToggle{ grid-column:5; grid-row:1; }
+  .ledger-filter-row > #mergeModeToggle{ grid-column:6; grid-row:1; }
+}
