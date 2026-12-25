@@ -1378,7 +1378,9 @@
     try{ const m = localStorage.getItem(CHART_MODE_KEY); return m === "day" || m === "cat" ? m : "week"; }catch(e){ return "week"; }
   })();
   function setChartMode(mode){
+    const order = ["week", "day", "cat"], from = order.indexOf(chartMode);
     chartMode = mode === "day" || mode === "cat" ? mode : "week";
+    chartAnimDir = Math.sign(order.indexOf(chartMode) - from); // trượt theo vị trí tab; bấm lại tab đang chọn = chạy lại
     try{ localStorage.setItem(CHART_MODE_KEY, chartMode); }catch(e){ /* ignore */ }
     renderDayChart();
   }
@@ -1435,13 +1437,87 @@
     document.getElementById("catView").hidden = !isCat;
     document.getElementById("dayChart").hidden = isCat;
     document.getElementById("peakCaption").hidden = isCat;
-    if(isCat) renderCatSummary();
-    else if(chartMode === "week") renderWeekChart();
-    else renderDailyChart();
+    // Đổi tháng cũng chạy hiệu ứng; các lần vẽ lại khác (đồng bộ, sửa khoản...) chỉ cập nhật tại chỗ.
+    if(chartAnimDir === null && chartShownMonth !== currentMonthKey) chartAnimDir = 0;
+    chartShownMonth = currentMonthKey;
+    if(chartAnimDir !== null){ chartAnims.forEach(a => a.cancel()); chartAnims = []; }
+    if(chartMode === "week"){ renderWeekChart(); return; }
+    const dir = chartAnimDir; chartAnimDir = null;
+    const intro = dir !== null && chartAnimOk();
+    if(isCat){
+      renderCatSummary(intro);
+      if(intro) playCatIntro(dir);
+    } else {
+      renderDailyChart(intro);
+      if(intro) playDailyIntro(dir);
+    }
+  }
+
+  // ---------- Hiệu ứng cho "Theo tháng" và "Theo loại" (cùng nhịp với "Theo tuần") ----------
+  // Dùng Web Animations trên transform/opacity nên việc vẽ lại giữa chừng (tự đồng bộ) không làm đứt hiệu ứng.
+  let chartShownMonth = null;
+  let chartAnims = [];
+  const CHART_SPRING = "cubic-bezier(.34,1.45,.64,1)";
+  const CHART_EASE = "cubic-bezier(.22,1,.36,1)";
+  function playChartAnim(el, frames, opts){
+    if(el) chartAnims.push(el.animate(frames, Object.assign({ fill: "backwards" }, opts)));
+  }
+  function slideInChart(el, dir){
+    playChartAnim(el, [{ transform: "translateX(" + (dir * 26) + "px)", opacity: 0.15 }, { transform: "translateX(0)", opacity: 1 }],
+      { duration: 380, easing: CHART_EASE });
+  }
+  function riseInChart(el, delay){
+    playChartAnim(el, [{ opacity: 0, transform: "translateY(5px)" }, { opacity: 1, transform: "none" }],
+      { duration: 300, delay: delay, easing: CHART_EASE });
+  }
+  function flashChart(el, delay){
+    playChartAnim(el, [{ filter: "brightness(1.75)" }, { filter: "brightness(1)" }],
+      { duration: 850, delay: delay, easing: "ease-out", fill: "none" });
+  }
+
+  function playDailyIntro(dir){
+    const chart = document.getElementById("dayChart");
+    slideInChart(chart, dir);
+    Array.from(chart.children).forEach((col, i) => {
+      const delay = i * 16; // sóng cột từ ngày 1 đến cuối tháng
+      const bar = col.querySelector(".day-bar");
+      playChartAnim(bar, [{ transform: "scaleY(0)" }, { transform: "scaleY(1)" }], { duration: 620, delay: delay, easing: CHART_SPRING });
+      const amt = col.querySelector(".col-amt");
+      if(amt){ // số tiền của ngày cao nhất bay theo đỉnh cột
+        playChartAnim(amt, [{ bottom: "3%", opacity: 0 }, { bottom: amt.style.bottom, opacity: 1 }], { duration: 620, delay: delay, easing: CHART_SPRING });
+        flashChart(bar, delay + 380);
+      }
+    });
+    riseInChart(document.getElementById("peakCaption"), 150);
+  }
+
+  function playCatIntro(dir){
+    const view = document.getElementById("catView");
+    slideInChart(view, dir);
+    const items = Array.from(document.querySelectorAll("#catGrid .cat-item"))
+      .sort((a, b) => Number(a.style.order) - Number(b.style.order)); // khoản lớn hiện trước
+    items.forEach((item, i) => {
+      const delay = i * 45;
+      playChartAnim(item, [{ opacity: 0, transform: "translateY(10px)" }, { opacity: item.classList.contains("is-zero") ? 0.6 : 1, transform: "none" }],
+        { duration: 340, delay: delay, easing: CHART_EASE });
+      const fill = item.querySelector(".cat-bar-fill");
+      fill.style.transition = "none"; void fill.offsetWidth; fill.style.transition = ""; // bỏ transition width, chỉ để thanh mọc từ 0
+      playChartAnim(fill, [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 620, delay: delay + 60, easing: CHART_SPRING });
+      if(item.classList.contains("top-cat")) flashChart(fill, delay + 440);
+      const amt = item.querySelector(".cat-amount");
+      countUpFromZero(amt, Number(amt.dataset.animVal || 0));
+    });
+    riseInChart(view.querySelector(".cat-total"), 0);
+  }
+  function countUpFromZero(el, to){
+    if(el._animRaf) cancelAnimationFrame(el._animRaf);
+    el.dataset.animVal = 0;
+    el.textContent = money(0);
+    animateValue(el, to);
   }
 
   // Tab "Theo loại": tổng tháng + dòng tóm tắt khi thẻ đang thu gọn.
-  function renderCatSummary(){
+  function renderCatSummary(intro){
     const sums = {};
     let total = 0;
     entries.forEach(e => {
@@ -1449,7 +1525,9 @@
       sums[e.category] = (sums[e.category] || 0) + v;
       total += v;
     });
-    document.getElementById("catTotal").textContent = money(total);
+    const totalEl = document.getElementById("catTotal");
+    if(intro) countUpFromZero(totalEl, total);
+    else animateValue(totalEl, total);
     const top = CATS.reduce((best, c) => (sums[c.id] || 0) > (best ? sums[best.id] : 0) ? c : best, null);
     setPeakCaption(top ? peakCaptionHtml("Loại chi nhiều nhất:", top.label.replace(/\s*·\s*chia\s*\d+/i, ""), sums[top.id]) : "");
   }
@@ -1602,7 +1680,7 @@
     }
   }
 
-  function renderDailyChart(){
+  function renderDailyChart(intro){
     const total = daysInMonthKey(currentMonthKey); // 28–31 ngày tuỳ tháng, không còn cố định 31 cột
     const map = {};
     entries.forEach(e => {
@@ -1635,9 +1713,23 @@
       col.title = label;
       col.setAttribute("aria-label", label);
       const bar = col.querySelector(".day-bar");
+      if(intro) bar.style.transition = "none"; // đặt thẳng chiều cao thật, phần "mọc" do playDailyIntro lo
       bar.style.height = Math.max(3, pct) + "%";
       bar.style.opacity = amt ? 1 : 0.18;
       bar.classList.toggle("peak", d === peakDay);
+      let amtEl = col.querySelector(".col-amt");
+      if(d !== peakDay){ if(amtEl) amtEl.remove(); continue; }
+      if(!amtEl){
+        amtEl = document.createElement("span");
+        amtEl.className = "col-amt" + (d <= 2 ? " edge-l" : d >= total - 1 ? " edge-r" : ""); // sát mép thì canh vào trong
+        col.appendChild(amtEl);
+      }
+      amtEl.textContent = compactMoney(amt);
+      amtEl.style.bottom = "calc(" + pct + "% + 3px)";
+    }
+    if(intro){
+      void chart.offsetWidth;
+      chart.querySelectorAll(".day-bar").forEach(b => { b.style.transition = ""; });
     }
     setPeakCaption(peakDay ? peakCaptionHtml("Chi tiêu nhiều nhất tháng:", weekdayShortLabel(currentMonthKey, peakDay) + " · Ngày " + peakDay, max) : "");
   }
@@ -5386,6 +5478,10 @@
   document.getElementById("statsToggle").addEventListener("click", () => {
     document.getElementById("statsBody").classList.toggle("show");
     document.getElementById("statsToggle").classList.toggle("open");
+    if(document.getElementById("statsBody").classList.contains("show")){ // mở thẻ -> chạy hiệu ứng lúc đang nhìn thấy
+      chartAnimDir = 0;
+      renderDayChart();
+    }
   });
 
   // ---------- Bộ lọc Sổ ghi chép ----------

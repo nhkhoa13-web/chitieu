@@ -2227,6 +2227,12 @@ body:has(#ledgerCatPanel.show, #ledgerDayPanel.show) :is(.fab-add, .fab-mic){ di
 .chart-mode{ display:grid; grid-template-columns:repeat(3,1fr); width:100%; max-width:420px; }
 .chart-mode-btn{ min-height:36px; padding:6px 4px; white-space:nowrap; }
 #dayChart[hidden], #peakCaption[hidden], #catView[hidden]{ display:none; }
+/* Hiệu ứng mọc cột / thanh của "Theo tháng" và "Theo loại" */
+.day-bar{ transform-origin:50% 100%; }
+.cat-bar-fill{ transform-origin:0 50%; }
+.day-chart:not(.week-mode){ margin-top:18px; } /* chừa chỗ cho số tiền trên cột cao nhất */
+.col-amt.edge-l{ left:0; transform:none; }
+.col-amt.edge-r{ left:auto; right:0; transform:none; }
 .cat-total{ display:flex; justify-content:space-between; align-items:baseline; gap:10px; padding:0 10px 10px; margin-bottom:6px; border-bottom:1px solid var(--border); font-size:12px; color:var(--text-muted); }
 .cat-total b{ font-family:var(--mono); font-size:17px; color:var(--text-hi); }
 #catGrid{ gap:2px 14px; }
