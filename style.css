@@ -2210,3 +2210,75 @@ body:has(#ledgerCatPanel.show, #ledgerDayPanel.show) :is(.fab-add, .fab-mic){ di
   .ledger-filter-row > .ledger-search, .ledger-filter-row > #noteCleanBtn,
   .ledger-filter-row > #ledgerSortToggle, .ledger-filter-row > #mergeModeToggle{ grid-row:1; margin-top:0; }
 }
+
+/* Màu chấm theo người chi nhiều hơn trong ngày */
+#ledgerDayPanel .day-cell.has-data::after{ width:8px; height:8px; margin-left:-4px; bottom:3px; background:var(--text-muted); }
+#ledgerDayPanel .day-cell.has-data.by-chong::after{ background:var(--chong); }
+#ledgerDayPanel .day-cell.has-data.by-vo::after{ background:var(--vk); }
+#ledgerDayPanel .day-cell.has-data.by-both::after{ background:linear-gradient(90deg,var(--chong) 50%,var(--vk) 50%); }
+.day-legend{ display:flex; flex-wrap:wrap; justify-content:center; white-space:nowrap; gap:6px 12px; margin-top:10px; font-size:11px; color:var(--text-muted); }
+.day-legend span{ display:flex; align-items:center; gap:5px; }
+.day-legend i{ width:8px; height:8px; border-radius:50%; background:var(--text-muted); }
+.day-legend i.chong{ background:var(--chong); }
+.day-legend i.vo{ background:var(--vk); }
+.day-legend i.both{ background:linear-gradient(90deg,var(--chong) 50%,var(--vk) 50%); }
+
+/* Tab "Theo tuần | Theo tháng | Theo loại" + danh sách theo loại gọn */
+.chart-mode{ display:grid; grid-template-columns:repeat(3,1fr); width:100%; max-width:420px; }
+.chart-mode-btn{ min-height:36px; padding:6px 4px; white-space:nowrap; }
+#dayChart[hidden], #peakCaption[hidden], #catView[hidden]{ display:none; }
+.cat-total{ display:flex; justify-content:space-between; align-items:baseline; gap:10px; padding:0 10px 10px; margin-bottom:6px; border-bottom:1px solid var(--border); font-size:12px; color:var(--text-muted); }
+.cat-total b{ font-family:var(--mono); font-size:17px; color:var(--text-hi); }
+#catGrid{ gap:2px 14px; }
+#catGrid .cat-item, #catGrid .cat-item.top-cat{ margin:0; padding:8px 10px; border:1px solid transparent; border-radius:12px; }
+#catGrid .cat-item.top-cat{ border-color:rgba(var(--gold-rgb),0.3); }
+#catGrid .cat-item-top{ margin-bottom:6px; }
+#catGrid .cat-bar-track{ height:4px; }
+#catGrid .cat-pct{ font-size:11px; color:var(--text-muted); min-width:32px; text-align:right; }
+#catGrid .cat-amount{ min-width:104px; text-align:right; }
+#catGrid .cat-item.is-zero{ padding-block:5px; opacity:.6; }
+#catGrid .cat-item.is-zero .cat-item-top{ margin-bottom:0; }
+#catGrid .cat-item.is-zero .cat-bar-track{ display:none; }
+
+/* Icon Chồng (mặt trời) / Vợ (mặt trăng) trong quỹ đạo số dư */
+.orb-core-ico{ color:var(--dir); }
+.orb-sat-ico{ color:var(--opp); }
+
+/* Box số dư khi đã cân bằng */
+.zero-scene{ display:none; text-align:center; padding:4px 0 2px; }
+.balance-card.zero .zero-scene{ display:block; }
+.balance-card.zero .orb-wrap{ display:none; }
+.zero-scene svg{ display:block; width:100%; max-width:300px; height:auto; margin:0 auto; }
+.zs-stars{ fill:var(--text-muted); opacity:.8; }
+.zs-hill-back{ fill:var(--zero); fill-opacity:.22; }
+.zs-hill-front{ fill:var(--zero); fill-opacity:.4; }
+.zs-sun{ color:var(--gold); }
+.zs-moon{ color:var(--vk); }
+
+/* Chuyển động cảnh "Đêm yên bình" (chỉ dùng transform/opacity cho nhẹ máy) */
+.zs-star{ animation:zsTwinkle 3.2s ease-in-out infinite; transform-box:fill-box; transform-origin:center; }
+@keyframes zsTwinkle{ 0%,100%{ opacity:.25; transform:scale(.7); } 50%{ opacity:1; transform:scale(1.35); } }
+.zs-shoot{ fill:none; stroke:var(--text-hi); stroke-width:1.6; stroke-linecap:round; opacity:0; animation:zsShoot 7s ease-in 1.5s infinite; }
+@keyframes zsShoot{ 0%{ transform:translate(90px,8px); opacity:0; } 3%{ opacity:.9; } 13%{ transform:translate(210px,50px); opacity:0; } 100%{ transform:translate(210px,50px); opacity:0; } }
+.zs-cloud{ fill:var(--text-muted); opacity:.16; animation:zsDrift 26s linear infinite; }
+.zs-cloud.c2{ animation-duration:38s; animation-delay:-19s; }
+@keyframes zsDrift{ from{ transform:translateX(-60px); } to{ transform:translateX(310px); } }
+.zs-rise{ animation:zsRise 1.4s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes zsRise{ from{ transform:translateY(60px); opacity:0; } }
+.zs-drop{ animation:zsDrop 1.4s cubic-bezier(.2,.8,.2,1) .2s both; }
+@keyframes zsDrop{ from{ transform:translateY(-40px); opacity:0; } }
+.zs-sun{ transform-box:view-box; transform-origin:62px 74px; animation:zsSpin 18s linear infinite; }
+@keyframes zsSpin{ to{ transform:rotate(360deg); } }
+.zs-float{ animation:zsFloat 5s ease-in-out infinite; }
+@keyframes zsFloat{ 50%{ transform:translateY(-7px); } }
+.zs-moon{ transform-box:view-box; transform-origin:240px 42px; animation:zsRock 6s ease-in-out infinite alternate; }
+@keyframes zsRock{ from{ transform:rotate(-12deg); } to{ transform:rotate(10deg); } }
+.zs-glow{ opacity:.16; transform-box:fill-box; transform-origin:center; animation:zsPulse 3.6s ease-in-out infinite; }
+.zs-glow.sun{ fill:var(--gold); }
+.zs-glow.moon{ fill:var(--vk); animation-delay:-1.8s; }
+@keyframes zsPulse{ 50%{ opacity:.32; transform:scale(1.18); } }
+.zs-fly{ fill:var(--gold); opacity:0; animation:zsFly 6s ease-in-out infinite; }
+@keyframes zsFly{ 0%{ transform:translate(0,0); opacity:0; } 25%{ opacity:1; } 55%{ transform:translate(9px,-20px); opacity:.35; } 75%{ opacity:.9; } 100%{ transform:translate(-4px,-38px); opacity:0; } }
+html.anim-paused .zero-scene *, .zero-scene.offscreen *{ animation-play-state:paused !important; }
+html[data-perf="lite"] .zero-scene *{ animation:none !important; }
+@media (prefers-reduced-motion:reduce){ .zero-scene *{ animation:none !important; } }

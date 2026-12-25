@@ -295,7 +295,11 @@
                   <path class="orb-flow" d="M34 66L70 85"/>
                   <circle class="orb-halo" cx="100" cy="100" r="41"/>
                   <circle class="orb-core" cx="100" cy="100" r="30"/>
-                  <text class="orb-core-t" id="orbCoreT" x="100" y="108" text-anchor="middle">C</text>
+                  <!-- Icon người: mặt trời = Chồng, mặt trăng = Vợ -->
+                  <symbol id="icoChong" viewBox="0 0 48 48"><circle cx="24" cy="24" r="10" fill="currentColor"/><path d="M24 4v5M24 39v5M4 24h5M39 24h5M10 10l4 4M34 34l4 4M38 10l-4 4M14 34l-4 4" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/></symbol>
+                  <symbol id="icoVo" viewBox="0 0 48 48"><path d="M30 5a20 20 0 1 0 13 28A16 16 0 0 1 30 5z" fill="currentColor"/><circle cx="38" cy="12" r="3.5" fill="currentColor"/></symbol>
+                  <use class="orb-core-ico" id="orbCoreIco" href="#icoChong" x="80" y="80" width="40" height="40"/>
+                  <text class="orb-core-t" id="orbCoreT" x="100" y="108" text-anchor="middle"></text>
                 </svg>
                 <!-- 3 chấm quay: mỗi chấm nằm trong 1 "cánh tay" HTML được GPU tự quay (transform) -> mượt 60 khung/giây, gần như không tốn CPU -->
                 <span class="orb-arm orb-a1"><i class="orb-dot" id="orbD1" style="--x:19.9%;--y:-11.5%;--r:8;--dc:var(--chong-soft)"></i></span>
@@ -305,7 +309,7 @@
                 <span class="orb-flowtrack"><i class="orb-flowdot"></i><i class="orb-flowdot d2"></i></span>
                 <!-- Lớp trên: vệ tinh (luôn nằm trên các chấm quay) -->
                 <svg class="orb-svg orb-svg-top" viewBox="0 0 200 200">
-                  <g class="orb-sat"><circle cx="22" cy="60" r="13"/><text id="orbSatT" x="22" y="65" text-anchor="middle">V</text></g>
+                  <g class="orb-sat"><circle cx="22" cy="60" r="15"/><use class="orb-sat-ico" id="orbSatIco" href="#icoVo" x="11" y="49" width="22" height="22"/></g>
                 </svg>
               </div>
               <div class="orb-side">
@@ -322,6 +326,19 @@
                   <div class="orb-eq" id="orbEq"></div>
                 </div>
               </div>
+            </div>
+            <!-- Đã cân bằng: "Đêm yên bình" (chỉ hiện khi .balance-card.zero) -->
+            <div class="zero-scene">
+              <svg viewBox="0 0 300 130" aria-hidden="true">
+                <g class="zs-stars"><circle class="zs-star" cx="24" cy="20" r="2" style="animation-delay:-0s"/><circle class="zs-star" cx="70" cy="44" r="1.5" style="animation-delay:-1.1s"/><circle class="zs-star" cx="132" cy="14" r="2" style="animation-delay:-2.3s"/><circle class="zs-star" cx="190" cy="36" r="1.5" style="animation-delay:-0.6s"/><circle class="zs-star" cx="280" cy="66" r="2" style="animation-delay:-1.7s"/><circle class="zs-star" cx="110" cy="70" r="1.5" style="animation-delay:-2.8s"/><circle class="zs-star" cx="168" cy="62" r="1" style="animation-delay:-0.9s"/><circle class="zs-star" cx="52" cy="12" r="1" style="animation-delay:-2s"/><circle class="zs-star" cx="252" cy="12" r="1.2" style="animation-delay:-0.3s"/><circle class="zs-star" cx="96" cy="26" r="1" style="animation-delay:-1.4s"/></g>
+                <path class="zs-shoot" d="M0 0l-34-12"/>
+                <g class="zs-cloud c1"><path transform="translate(0 30) scale(1)" d="M8 16a8 8 0 0 1 9-8 11 11 0 0 1 20-1 8 8 0 0 1 9 9z"/></g><g class="zs-cloud c2"><path transform="translate(0 62) scale(0.7)" d="M8 16a8 8 0 0 1 9-8 11 11 0 0 1 20-1 8 8 0 0 1 9 9z"/></g>
+                <g class="zs-rise"><circle class="zs-glow sun" cx="62" cy="74" r="34"/><use class="zs-sun" href="#icoChong" x="36" y="48" width="52" height="52"/></g>
+                <g class="zs-drop"><g class="zs-float"><circle class="zs-glow moon" cx="240" cy="42" r="32"/><use class="zs-moon" href="#icoVo" x="216" y="18" width="48" height="48"/></g></g>
+                <path class="zs-hill-back" d="M-20 130V112Q60 72 150 112T320 98V130z"/>
+                <path class="zs-hill-front" d="M-20 130Q80 100 170 126T320 120V130z"/>
+                <g class="zs-flies"><circle class="zs-fly" cx="48" cy="112" r="1.8" style="animation-delay:-0s;animation-duration:5s"/><circle class="zs-fly" cx="104" cy="104" r="1.8" style="animation-delay:-2s;animation-duration:6.5s"/><circle class="zs-fly" cx="150" cy="118" r="1.8" style="animation-delay:-4s;animation-duration:5.5s"/><circle class="zs-fly" cx="206" cy="108" r="1.8" style="animation-delay:-1s;animation-duration:7s"/><circle class="zs-fly" cx="262" cy="114" r="1.8" style="animation-delay:-3s;animation-duration:6s"/></g>
+              </svg>
             </div>
           </button>
           <div class="info-box" id="infoBox">
@@ -387,6 +404,7 @@
         <div class="chart-mode" role="group" aria-label="Kiểu xem biểu đồ">
           <button type="button" class="chart-mode-btn active" data-mode="week" aria-pressed="true">Theo tuần</button>
           <button type="button" class="chart-mode-btn" data-mode="day" aria-pressed="false">Theo tháng</button>
+          <button type="button" class="chart-mode-btn" data-mode="cat" aria-pressed="false">Theo loại</button>
         </div>
         <div class="week-pager" id="weekPager">
           <button type="button" class="week-nav" id="weekPrev" aria-label="Tuần trước">
@@ -401,8 +419,10 @@
         </div>
         <div class="day-chart" id="dayChart"></div>
         <div id="peakCaption"></div>
-        <h3 class="card-subtitle">Theo loại chi tiêu</h3>
-        <div class="cat-grid show" id="catGrid"></div>
+        <div class="cat-panel-view" id="catView" hidden>
+          <div class="cat-total"><span>Tổng chi trong tháng</span><b id="catTotal"></b></div>
+          <div class="cat-grid show" id="catGrid"></div>
+        </div>
       </div>
     </section>
 
@@ -437,6 +457,7 @@
             <div class="day-panel-title" id="ledgerDayPanelTitle"></div>
             <div class="day-grid-weekdays"><span>T2</span><span>T3</span><span>T4</span><span>T5</span><span>T6</span><span>T7</span><span>CN</span></div>
             <div class="day-grid" id="ledgerDayGrid"></div>
+            <div class="day-legend"><span><i class="chong"></i>Chồng</span><span><i class="vo"></i>Vợ</span><span><i class="both"></i>Bằng nhau</span><span><i></i>Cá nhân</span></div>
             <button type="button" class="day-panel-clear" id="ledgerDayClear">Tất cả ngày</button>
           </div>
         </div>

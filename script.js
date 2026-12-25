@@ -409,6 +409,21 @@
     const dow = new Date(y, m - 1, Number(day)).getDay(); // 0=CN..6=T7
     return ["CN","T2","T3","T4","T5","T6","T7"][dow];
   }
+  // Người bỏ tiền theo loại khoản. "Vợ thiếu" = Chồng đã đưa tiền, "Chồng thiếu" = Vợ đã đưa tiền; "Cá nhân" không tính cho ai.
+  function dayPayer(day){
+    let chong = 0, vo = 0, count = 0;
+    entries.forEach((e) => {
+      if(Number(e.day) !== day) return;
+      count++;
+      const amt = Number(e.amount) || 0;
+      if(e.category === "ck_tinh" || e.category === "ck_chung" || e.category === "vk_thieu") chong += amt;
+      else if(e.category === "vk_tinh" || e.category === "vk_chung" || e.category === "ck_thieu") vo += amt;
+    });
+    if(!count) return null;
+    const by = chong > vo ? "chong" : vo > chong ? "vo" : chong > 0 ? "both" : "none";
+    const label = by === "none" ? "Chỉ có khoản cá nhân" : "Chồng chi " + money(chong) + ", Vợ chi " + money(vo);
+    return { by, label };
+  }
   function buildDayCalendar(monthKey, selectedDay, gridId, titleId){
     gridId = gridId || "dayGrid";
     titleId = titleId || "dayPanelTitle";
@@ -426,9 +441,14 @@
     for(let d = 1; d <= total; d++){
       const cls = ["day-cell"];
       if(d === selectedDay) cls.push("active");
-      if(gridId === "ledgerDayGrid" && entries.some(e => Number(e.day) === d)) cls.push("has-data"); // chấm: ngày đã có khoản chi
+      let info = "";
+      const who = gridId === "ledgerDayGrid" ? dayPayer(d) : null; // chấm màu: ai chi nhiều hơn trong ngày
+      if(who){
+        cls.push("has-data", "by-" + who.by);
+        info = ' title="' + who.label + '" aria-label="Ngày ' + d + ": " + who.label + '"';
+      }
       if(isRealCurrentMonth && d === todayDay) cls.push("today");
-      html += '<button type="button" class="' + cls.join(" ") + '" data-day="' + d + '">' + d + '</button>';
+      html += '<button type="button" class="' + cls.join(" ") + '" data-day="' + d + '"' + info + '>' + d + '</button>';
     }
     document.getElementById(gridId).innerHTML = html;
     document.getElementById(titleId).textContent = monthLabel(monthKey);
@@ -1282,9 +1302,11 @@
     setChip("chipThird", balance.third);
     // Quỹ đạo: người NHẬN ở tâm, người TRẢ là vệ tinh; 3 chấm quay quanh có kích cỡ theo tỉ trọng từng khoản.
     (function(){
-      const core = document.getElementById("orbCoreT"), sat = document.getElementById("orbSatT");
-      if(core) core.textContent = isZero ? "=" : (dir === "to-vk" ? "V" : "C");
-      if(sat) sat.textContent = dir === "to-vk" ? "C" : "V";
+      const core = document.getElementById("orbCoreIco"), sat = document.getElementById("orbSatIco"), eq = document.getElementById("orbCoreT");
+      // Lõi = người được trả, vệ tinh = người đang nợ. Hoà thì hiện dấu "="
+      if(core){ core.setAttribute("href", dir === "to-vk" ? "#icoVo" : "#icoChong"); core.style.display = isZero ? "none" : ""; }
+      if(eq) eq.textContent = isZero ? "=" : "";
+      if(sat) sat.setAttribute("href", dir === "to-vk" ? "#icoChong" : "#icoVo");
       const parts = [balance.half, balance.debt, balance.third];
       const vals = parts.map(v => Math.abs(v));
       const sum = vals.reduce((x, y) => x + y, 0);
@@ -1325,7 +1347,8 @@
         '<div class="cat-item" data-cat="' + c.id + '">' +
           '<div class="cat-item-top">' +
             '<span class="dot" style="background:' + c.color + '"></span>' +
-            '<span class="cat-label"><span class="cat-label-text"></span><span class="cat-top-tag"></span></span>' +
+            '<span class="cat-label"><span class="cat-label-text"></span></span>' +
+            '<span class="cat-pct"></span>' +
             '<span class="cat-amount">0 ₫</span>' +
           '</div>' +
           '<div class="cat-bar-track"><div class="cat-bar-fill" style="width:0%;background:' + c.color + '"></div></div>' +
@@ -1339,10 +1362,10 @@
       const pct = grandTotal ? (v/grandTotal*100) : 0;
       const isTop = v > 0 && v === maxVal;
       item.classList.toggle("top-cat", isTop);
+      item.classList.toggle("is-zero", !v);
+      item.style.order = CATS.filter(o => (totals[o.id] || 0) > v).length; // khoản lớn nằm trên
+      item.querySelector(".cat-pct").textContent = !v ? "" : pct < 1 ? "<1%" : Math.round(pct) + "%";
       item.querySelector(".cat-label-text").textContent = c.label.replace(/\s*·\s*chia\s*\d+/i, "");
-      item.querySelector(".cat-top-tag").innerHTML = isTop
-        ? '<span class="top-tag"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 9.2 8.6 2 9.2l5.5 4.7L5.8 21 12 17.1 18.2 21l-1.7-7.1L22 9.2l-7.2-.6Z"/></svg>Cao nhất</span>'
-        : '';
       animateValue(item.querySelector(".cat-amount"), v);
       item.querySelector(".cat-bar-fill").style.width = pct + "%";
     });
@@ -1350,12 +1373,12 @@
 
   // ---------- Biểu đồ chi tiêu: theo TUẦN (mặc định) hoặc theo NGÀY ----------
   // Tuần tính từ Thứ 2 đến Chủ nhật (khớp lịch chọn ngày): tuần đầu và tuần cuối của tháng có thể ngắn hơn 7 ngày.
-  const CHART_MODE_KEY = "so_chi_tieu:chart_mode"; // "week" | "day"
+  const CHART_MODE_KEY = "so_chi_tieu:chart_mode"; // "week" | "day" | "cat"
   let chartMode = (function(){
-    try{ return localStorage.getItem(CHART_MODE_KEY) === "day" ? "day" : "week"; }catch(e){ return "week"; }
+    try{ const m = localStorage.getItem(CHART_MODE_KEY); return m === "day" || m === "cat" ? m : "week"; }catch(e){ return "week"; }
   })();
   function setChartMode(mode){
-    chartMode = mode === "day" ? "day" : "week";
+    chartMode = mode === "day" || mode === "cat" ? mode : "week";
     try{ localStorage.setItem(CHART_MODE_KEY, chartMode); }catch(e){ /* ignore */ }
     renderDayChart();
   }
@@ -1401,14 +1424,34 @@
 
   function renderDayChart(){
     const title = document.getElementById("chartTitle");
-    if(title) title.textContent = chartMode === "week" ? "Chi tiêu theo tuần" : "Chi tiêu theo tháng";
+    if(title) title.textContent = "Chi tiêu theo " + (chartMode === "week" ? "tuần" : chartMode === "day" ? "tháng" : "loại");
     document.querySelectorAll(".chart-mode-btn").forEach(btn => {
       const on = btn.dataset.mode === chartMode;
       btn.classList.toggle("active", on);
       btn.setAttribute("aria-pressed", on ? "true" : "false");
     });
     document.getElementById("weekPager").hidden = chartMode !== "week";
-    if(chartMode === "week") renderWeekChart(); else renderDailyChart();
+    const isCat = chartMode === "cat";
+    document.getElementById("catView").hidden = !isCat;
+    document.getElementById("dayChart").hidden = isCat;
+    document.getElementById("peakCaption").hidden = isCat;
+    if(isCat) renderCatSummary();
+    else if(chartMode === "week") renderWeekChart();
+    else renderDailyChart();
+  }
+
+  // Tab "Theo loại": tổng tháng + dòng tóm tắt khi thẻ đang thu gọn.
+  function renderCatSummary(){
+    const sums = {};
+    let total = 0;
+    entries.forEach(e => {
+      const v = Number(e.amount) || 0;
+      sums[e.category] = (sums[e.category] || 0) + v;
+      total += v;
+    });
+    document.getElementById("catTotal").textContent = money(total);
+    const top = CATS.reduce((best, c) => (sums[c.id] || 0) > (best ? sums[best.id] : 0) ? c : best, null);
+    setPeakCaption(top ? peakCaptionHtml("Loại chi nhiều nhất:", top.label.replace(/\s*·\s*chia\s*\d+/i, ""), sums[top.id]) : "");
   }
 
   const WEEKDAY_SHORT = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
@@ -2356,6 +2399,10 @@
       if(Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) shiftChartWeek(dx < 0 ? 1 : -1);
     }, { passive: true });
   })();
+  if("IntersectionObserver" in window){ // cảnh "Đã cân bằng" khuất màn hình thì tạm dừng cho đỡ tốn pin
+    const scene = document.querySelector(".zero-scene");
+    if(scene) new IntersectionObserver(([en]) => scene.classList.toggle("offscreen", !en.isIntersecting)).observe(scene);
+  }
   document.getElementById("closeCatDetail").addEventListener("click", closeCatDetail);
   document.getElementById("catDetailAddBtn").addEventListener("click", () => {
     const day = currentDetailDay;
