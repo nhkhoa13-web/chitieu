@@ -2150,9 +2150,9 @@ body{ min-height:100vh; min-height:100dvh; }
   display:grid; flex-wrap:nowrap; align-items:center; gap:8px;
   grid-template-columns:clamp(124px, 36%, 150px) minmax(0,1fr) 36px 36px 36px;
 }
-/* Hàng 1: Ngày + Danh mục */
-.ledger-filter-row > .ledger-filter-day{ grid-column:1; grid-row:1; flex:none; min-width:0; }
-.ledger-filter-row > .ledger-filter-cat{ grid-column:2 / 6; grid-row:1; flex:none; min-width:0; }
+/* Hàng 1: Danh mục + Ngày */
+.ledger-filter-row > .ledger-filter-day{ grid-column:3 / 6; grid-row:1; flex:none; min-width:0; }
+.ledger-filter-row > .ledger-filter-cat{ grid-column:1 / 3; grid-row:1; flex:none; min-width:0; }
 /* Hàng 2: ô Tìm kiếm + 3 nút (Dọn ghi chú, Sắp xếp, Gộp) */
 .ledger-filter-row > .ledger-search{ grid-column:1 / 3; grid-row:2; flex:none; min-width:0; }
 .ledger-filter-row > #noteCleanBtn{ grid-column:3; grid-row:2; }
@@ -2166,16 +2166,47 @@ body{ min-height:100vh; min-height:100dvh; }
 .ledger-filter-row .cat-trigger-label{ min-width:0; }
 .ledger-filter-row .cat-trigger-label > span:last-child{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 
-/* Bảng chọn ngày nằm ở cột trái -> mở sang phải (trước đây mở sang trái, sẽ tràn mép màn hình) */
-.ledger-filter-day .day-panel-right{ left:0; right:auto; max-width:calc(100vw - 40px); }
+/* Ô ngày nằm bên phải -> bảng chọn ngày canh mép phải, mở sang trái */
+.ledger-filter-day .day-panel-right{ max-width:calc(100vw - 40px); }
 
-/* Màn hình rộng: tất cả trên 1 hàng (Ngày, Danh mục, Tìm kiếm, 3 nút) */
+/* Màn hình rộng: tất cả trên 1 hàng (Danh mục, Ngày, Tìm kiếm, 3 nút) */
 @media (min-width:600px){
-  .ledger-filter-row{ grid-template-columns:148px minmax(170px,1.3fr) minmax(140px,1.6fr) 36px 36px 36px; }
-  .ledger-filter-row > .ledger-filter-day{ grid-column:1; grid-row:1; }
-  .ledger-filter-row > .ledger-filter-cat{ grid-column:2; grid-row:1; }
+  .ledger-filter-row{ grid-template-columns:minmax(170px,1.3fr) 148px minmax(140px,1.6fr) 36px 36px 36px; }
+  .ledger-filter-row > .ledger-filter-cat{ grid-column:1; grid-row:1; }
+  .ledger-filter-row > .ledger-filter-day{ grid-column:2; grid-row:1; }
   .ledger-filter-row > .ledger-search{ grid-column:3; grid-row:1; }
   .ledger-filter-row > #noteCleanBtn{ grid-column:4; grid-row:1; }
   .ledger-filter-row > #ledgerSortToggle{ grid-column:5; grid-row:1; }
   .ledger-filter-row > #mergeModeToggle{ grid-column:6; grid-row:1; }
+}
+
+/* Thêm khoản chi theo ngày đang rà soát */
+.date-chips .day-trigger.check-day{ border-color:var(--gold); box-shadow:0 0 0 2px var(--gold); }
+#catDetailAddBtn[hidden]{ display:none; }
+.empty-state .empty-reset + .empty-reset{ margin-left:8px; }
+
+/* Bảng chọn Danh mục / Ngày của Sổ ghi chép: mở trong dòng (như bảng chọn tháng), không bị thẻ cắt */
+.ledger-filter-row{ row-gap:0; }
+.ledger-filter-row > .ledger-filter-cat, .ledger-filter-row > .ledger-filter-day{ display:contents; }
+#ledgerCatTrigger{ grid-column:1 / 3; grid-row:1; width:100%; min-width:0; }
+#ledgerDayTrigger{ grid-column:3 / 6; grid-row:1; width:100%; }
+#ledgerCatPanel, #ledgerDayPanel{
+  position:static; grid-column:1 / -1; grid-row:2; width:100%; min-width:0; max-width:none; max-height:none;
+  margin-top:8px; box-shadow:none; backdrop-filter:none; scroll-margin:12px;
+}
+#ledgerCatPanel .cat-list{ display:grid; grid-template-columns:1fr 1fr; gap:4px; max-height:none; overflow:visible; }
+#ledgerCatPanel .cat-option{ min-height:44px; min-width:0; }
+#ledgerDayPanel .day-grid, #ledgerDayPanel .day-grid-weekdays{ max-width:420px; margin-inline:auto; }
+#ledgerDayPanel .day-cell{ position:relative; min-height:40px; }
+#ledgerDayPanel .day-cell.has-data::after{
+  content:""; position:absolute; left:50%; bottom:4px; width:5px; height:5px; margin-left:-2.5px; border-radius:50%; background:var(--chong);
+}
+.ledger-filter-row > .ledger-search, .ledger-filter-row > #noteCleanBtn,
+.ledger-filter-row > #ledgerSortToggle, .ledger-filter-row > #mergeModeToggle{ grid-row:3; margin-top:8px; }
+body:has(#ledgerCatPanel.show, #ledgerDayPanel.show) :is(.fab-add, .fab-mic){ display:none !important; }
+@media (min-width:600px){
+  #ledgerCatTrigger{ grid-column:1; }
+  #ledgerDayTrigger{ grid-column:2; }
+  .ledger-filter-row > .ledger-search, .ledger-filter-row > #noteCleanBtn,
+  .ledger-filter-row > #ledgerSortToggle, .ledger-filter-row > #mergeModeToggle{ grid-row:1; margin-top:0; }
 }

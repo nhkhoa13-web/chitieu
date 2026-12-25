@@ -426,6 +426,7 @@
     for(let d = 1; d <= total; d++){
       const cls = ["day-cell"];
       if(d === selectedDay) cls.push("active");
+      if(gridId === "ledgerDayGrid" && entries.some(e => Number(e.day) === d)) cls.push("has-data"); // chấm: ngày đã có khoản chi
       if(isRealCurrentMonth && d === todayDay) cls.push("today");
       html += '<button type="button" class="' + cls.join(" ") + '" data-day="' + d + '">' + d + '</button>';
     }
@@ -1649,9 +1650,11 @@
     syncNoteCleanBtn();
 
     if(sorted.length === 0){
+      const addDayHtml = ledgerFilterDay
+        ? '<button type="button" class="empty-reset" data-act="add-day">＋ Thêm cho ngày ' + Number(ledgerFilterDay) + '</button>' : '';
       body.innerHTML = entries.length === 0
-        ? '<div class="empty-state">Chưa có khoản chi nào. Bấm "Thêm khoản chi" để bắt đầu ghi sổ.</div>'
-        : '<div class="empty-state">Không có khoản chi nào khớp với bộ lọc.<button type="button" class="empty-reset" data-act="reset-filters">Xoá bộ lọc</button></div>';
+        ? '<div class="empty-state">Chưa có khoản chi nào. Bấm "Thêm khoản chi" để bắt đầu ghi sổ.' + addDayHtml + '</div>'
+        : '<div class="empty-state">Không có khoản chi nào khớp với bộ lọc.<button type="button" class="empty-reset" data-act="reset-filters">Xoá bộ lọc</button>' + addDayHtml + '</div>';
       return;
     }
 
@@ -1931,11 +1934,32 @@
     dateChipsEl.classList.toggle("no-quick", dateTodayBtn.hidden && dateYestBtn.hidden);
     document.getElementById("dayTrigger").classList.toggle("custom", !(todayOn || yestOn));
   }
+  // Ngày mặc định cho khoản mới: ngày đang lọc > hôm nay (nếu đang xem tháng này) > ngày cuối tháng đang xem.
+  function defaultAddDay(){
+    if(ledgerFilterDay) return Number(ledgerFilterDay);
+    const t = realToday();
+    return currentMonthKey === t.key ? t.day : daysInMonthKey(currentMonthKey);
+  }
+  let plainAddTitle = false; // form "Thêm khoản chi" thường -> tiêu đề ghi kèm ngày
+  let returnToDay = null;    // mở form từ popup chi tiết ngày -> đóng form thì quay lại popup đó
+  function syncAddTitle(){
+    if(plainAddTitle) modalTitle.textContent = "Thêm khoản chi · Ngày " + fDay.value;
+  }
+  function addForDay(day, backToDetail){
+    openModal("add", null, null, null, day);
+    if(backToDetail) returnToDay = day;
+  }
+  function noticeIfHidden(entry){
+    if(ledgerFilterDay && Number(entry.day) !== Number(ledgerFilterDay))
+      showNotice("Đã thêm vào Ngày " + entry.day + ". Sổ đang lọc Ngày " + ledgerFilterDay + " nên khoản này không hiện ở đây.");
+  }
   function setFormDay(d){
+    document.getElementById("dayTrigger").classList.remove("check-day");
     fDay.value = String(d);
     document.getElementById("dayTriggerLabel").textContent = "Ngày " + d;
     buildDayCalendar(currentMonthKey, Number(d));
     syncDateChips();
+    syncAddTitle();
   }
   dateTodayBtn.addEventListener("click", () => setFormDay(realToday().day));
   dateYestBtn.addEventListener("click", () => setFormDay(realToday().day - 1));
@@ -2090,13 +2114,19 @@
     if(dupFromEl) dupFromEl.hidden = true;
     entryForm.classList.remove("dup-open");
   }
-  function openModal(mode, entry, customTitle, customSubmitLabel){
+  function openModal(mode, entry, customTitle, customSubmitLabel, presetDay){
     resetDupModalState();
     modalOpenedAt = Date.now();
     editingId = entry ? entry.id : null;
     modalTitle.textContent = customTitle || (mode === "edit" ? "Sửa khoản chi" : "Thêm khoản chi");
     submitBtnBottom.textContent = customSubmitLabel || (mode === "edit" ? "Lưu thay đổi" : "Thêm vào sổ");
-    populateDayOptions(entry ? entry.day : null);
+    returnToDay = null;
+    populateDayOptions(entry ? entry.day : (presetDay || defaultAddDay()));
+    plainAddTitle = !entry && !customTitle;
+    syncAddTitle();
+    // Xem tháng cũ mà không lọc ngày: ngày chỉ là gợi ý (cuối tháng) -> làm nổi ô ngày để kiểm tra
+    document.getElementById("dayTrigger").classList.toggle("check-day",
+      !entry && !presetDay && !ledgerFilterDay && currentMonthKey !== realToday().key);
     fName.value = entry ? entry.name : "";
     fAmount.value = entry ? (entry.amountFormula || entry.amount) : "";
     fAmount.setCustomValidity("");
@@ -2157,6 +2187,9 @@
     closeDayPanel();
     closeCatPanel();
     resumeParticleBg();
+    const back = returnToDay;
+    returnToDay = null;
+    if(back) openDayDetail(back);
   }
 
   document.getElementById("addBtn").addEventListener("click", () => openModal("add", null));
@@ -2243,6 +2276,9 @@
     // tránh pause nhiều lần liên tiếp mà chỉ resume 1 lần khi đóng (làm nền hạt bị đứng im luôn).
     const wasAlreadyOpen = catDetailOverlay.classList.contains("show");
     closeAllPopovers();
+    const addDayBtn = document.getElementById("catDetailAddBtn");
+    addDayBtn.hidden = currentDetailDay === null; // chỉ hiện khi xem theo ngày
+    addDayBtn.textContent = "＋ Thêm cho ngày " + currentDetailDay;
     catDetailOverlay.classList.add("show");
     if(!wasAlreadyOpen) pauseParticleBg();
   }
@@ -2321,6 +2357,12 @@
     }, { passive: true });
   })();
   document.getElementById("closeCatDetail").addEventListener("click", closeCatDetail);
+  document.getElementById("catDetailAddBtn").addEventListener("click", () => {
+    const day = currentDetailDay;
+    if(day === null) return;
+    closeCatDetail();
+    addForDay(day, true);
+  });
   document.getElementById("catDetailCloseBtn").addEventListener("click", closeCatDetail);
   catDetailOverlay.addEventListener("click", (e) => { if(e.target === catDetailOverlay) closeCatDetail(); });
 
@@ -2394,6 +2436,7 @@
         if(keepOpenNow) resetFormForNext(newEntry); else closeModal();
         render();
         queueSync("addEntry", newEntry);
+        noticeIfHidden(newEntry);
         if(wasDuplicate) playDuplicateLanded(newEntry.id);
       }
     }catch(err){ showErrorBanner("submit: " + err.message); }
@@ -2606,6 +2649,9 @@
   }
   function vpResolveDate(spec, ctx){
     const now = ctx.now;
+    if(!spec && ctx.defaultDay){ // không nói ngày -> theo ngày đang lọc
+      return { day: ctx.defaultDay, monthKey: ctx.viewMonthKey, bad: false, said: false, rel: false };
+    }
     if(!spec || spec.kind === "rel"){
       const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + (spec ? spec.offset : 0));
       return { day: d.getDate(), monthKey: d.getFullYear() + "-" + vpPad(d.getMonth() + 1), bad: false, said: !!spec, rel: true };
@@ -2868,7 +2914,7 @@
     return { cat: hits[0].cat, n: hits.length, agree: hits.length >= 2 && hits[0].cat === hits[1].cat };
   }
   function voiceCtx(){
-    return { now: new Date(), viewMonthKey: currentMonthKey, daysIn: daysInMonthKey, monthLabel, lookupCategory: voiceLookupCategory };
+    return { now: new Date(), viewMonthKey: currentMonthKey, defaultDay: Number(ledgerFilterDay) || null, daysIn: daysInMonthKey, monthLabel, lookupCategory: voiceLookupCategory };
   }
 
   // items: [{ monthKey, day, name, amount, amountFormula, category }] -> trả về danh sách đã thêm (để Hoàn tác).
@@ -2921,8 +2967,7 @@
   function openDuplicateConfirm(id){
     const entry = entries.find(en => en.id === id);
     if(!entry) return;
-    const todayDay = Math.max(1, Math.min(daysInMonthKey(currentMonthKey), new Date().getDate()));
-    const draft = Object.assign({}, entry, { id: null, day: todayDay });
+    const draft = Object.assign({}, entry, { id: null, day: defaultAddDay() });
     openModal("add", draft, "Nhân bản khoản chi", "Nhân bản");
     // Đánh dấu popup đang ở chế độ nhân bản (đặt SAU openModal vì openModal luôn reset cờ này)
     dupSourceId = id;
@@ -5365,6 +5410,7 @@
     closeAllPopovers("ledgerCat");
     ledgerCatPanelEl.classList.toggle("show");
     ledgerCatTriggerBtn.classList.toggle("open");
+    if(ledgerCatPanelEl.classList.contains("show")) ledgerCatPanelEl.scrollIntoView({ block: "nearest", behavior: "smooth" });
   });
   document.getElementById("ledgerCatList").addEventListener("click", (e) => {
     e.stopPropagation();
@@ -5387,8 +5433,10 @@
   ledgerDayTriggerBtn.addEventListener("click", (e) => {
     e.stopPropagation();
     closeAllPopovers("ledgerDay");
+    buildDayCalendar(currentMonthKey, Number(ledgerFilterDay) || null, "ledgerDayGrid", "ledgerDayPanelTitle");
     ledgerDayPanelEl.classList.toggle("show");
     ledgerDayTriggerBtn.classList.toggle("open");
+    if(ledgerDayPanelEl.classList.contains("show")) ledgerDayPanelEl.scrollIntoView({ block: "nearest", behavior: "smooth" });
   });
   document.getElementById("ledgerDayGrid").addEventListener("click", (e) => {
     e.stopPropagation();
@@ -5424,6 +5472,7 @@
   }
   document.getElementById("ledgerBody").addEventListener("click", (e) => {
     if(e.target.closest && e.target.closest('[data-act="reset-filters"]')) clearAllLedgerFilters();
+    else if(e.target.closest && e.target.closest('[data-act="add-day"]')) addForDay(Number(ledgerFilterDay), false);
   });
   document.getElementById("signOutBtn").addEventListener("click", () => {
     closeMenuPanel();
