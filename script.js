@@ -2003,27 +2003,37 @@
   fCategory.innerHTML = CATS.map(c => '<option value="' + c.id + '">' + escapeHtml(c.label.replace(/\s*·\s*chia\s*\d+/i, "")) + '</option>').join("");
   fCategory.addEventListener("change", updateCategoryHint);
 
-  // Loại chi tiêu hiển thị dạng chip, nhóm theo người, thấy đủ 7 lựa chọn mà không cần mở danh sách.
-  const CAT_ROWS = [
-    { label: "Riêng", cls: "",   items: [["ca_nhan", "Cá nhân", ""]] },
-    { label: "Chồng", cls: "ck", items: [["ck_tinh", "Tính", "÷2"], ["ck_thieu", "Thiếu", ""], ["ck_chung", "Chung", "÷3"]] },
-    { label: "Vợ",    cls: "vk", items: [["vk_tinh", "Tính", "÷2"], ["vk_thieu", "Thiếu", ""], ["vk_chung", "Chung", "÷3"]] }
-  ];
+  // Loại chi tiêu chọn 2 bước: hàng trên chọn ai (Cá nhân / Chồng / Vợ), hàng dưới chọn kiểu (Tính / Thiếu / Chung).
+  // Giá trị lưu vẫn là 1 trong 7 mã cũ (vd. "vk_chung") nên công thức, Sheet và Excel không đổi.
+  const CAT_WHO = [["", "Cá nhân", "var(--text-muted)"], ["ck", "Chồng", "var(--chong)"], ["vk", "Vợ", "var(--vk)"]];
+  const CAT_TYPES = [["tinh", "Tính", "÷2"], ["thieu", "Thiếu", ""], ["chung", "Chung", "÷3"]];
+  let catType = "tinh"; // kiểu đang chọn, được giữ khi đổi qua lại Chồng <-> Vợ
+  function catPillHtml(attr, color, text, tag){
+    return '<button type="button" class="cat-pill" role="radio" aria-checked="false" ' + attr + ' style="--pill-c:' + color + '">' +
+      '<span class="cat-dot" style="background:' + color + '"></span><span>' + text + '</span>' + (tag ? '<span class="cat-pill-tag">' + tag + '</span>' : '') + '</button>';
+  }
   function buildCatChips(){
-    catChipsEl.innerHTML = CAT_ROWS.map(r =>
-      '<div class="cat-row"><span class="cat-row-label ' + r.cls + '">' + r.label + '</span><div class="cat-row-pills">' +
-      r.items.map(it => {
-        const c = catById[it[0]];
-        return '<button type="button" class="cat-pill" role="radio" aria-checked="false" data-cat="' + it[0] + '" title="' + escapeHtml(c.label + " — " + c.sub) + '" style="--pill-c:' + c.color + '">' +
-          '<span class="cat-dot" style="background:' + c.color + '"></span><span>' + it[1] + '</span>' + (it[2] ? '<span class="cat-pill-tag">' + it[2] + '</span>' : '') + '</button>';
-      }).join("") + '</div></div>'
-    ).join("");
+    catChipsEl.innerHTML =
+      '<div class="cat-row" role="group" aria-label="Người">' + CAT_WHO.map(w => catPillHtml('data-who="' + w[0] + '"', w[2], w[1], "")).join("") + '</div>' +
+      '<div class="cat-row cat-row-type" role="group" aria-label="Kiểu chia">' + CAT_TYPES.map(t => catPillHtml('data-type="' + t[0] + '"', "var(--text-muted)", t[1], t[2])).join("") + '</div>';
+  }
+  function setPillState(b, on){
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-checked", on ? "true" : "false");
   }
   function syncCatChips(){
-    catChipsEl.querySelectorAll(".cat-pill").forEach(b => {
-      const on = b.dataset.cat === fCategory.value;
-      b.classList.toggle("active", on);
-      b.setAttribute("aria-checked", on ? "true" : "false");
+    const parts = fCategory.value.split("_");
+    const who = parts[0] === "ck" || parts[0] === "vk" ? parts[0] : "";
+    if(who) catType = parts[1];
+    catChipsEl.querySelectorAll("[data-who]").forEach(b => setPillState(b, b.dataset.who === who));
+    catChipsEl.querySelectorAll("[data-type]").forEach(b => {
+      b.disabled = !who; // "Cá nhân" không chia nên hàng này mờ đi
+      setPillState(b, !!who && b.dataset.type === catType);
+      const c = who ? catById[who + "_" + b.dataset.type] : null;
+      const color = c ? c.color : "var(--text-muted)";
+      b.style.setProperty("--pill-c", color);
+      b.querySelector(".cat-dot").style.background = color;
+      b.title = c ? c.label + " — " + c.sub : "";
     });
   }
   // Khoản này làm số dư Chồng/Vợ thay đổi thế nào (đúng công thức computeBalance: dương = Vợ nợ Chồng).
@@ -2050,7 +2060,12 @@
     const b = e.target.closest(".cat-pill");
     if(!b) return;
     catTouched = true;
-    fCategory.value = b.dataset.cat;
+    if(b.dataset.type !== undefined){
+      catType = b.dataset.type;
+      fCategory.value = fCategory.value.split("_")[0] + "_" + catType;
+    } else {
+      fCategory.value = b.dataset.who ? b.dataset.who + "_" + catType : "ca_nhan";
+    }
     updateCategoryHint();
   });
   buildCatChips();
@@ -2266,6 +2281,7 @@
     fAmount.value = entry ? (entry.amountFormula || entry.amount) : "";
     fAmount.setCustomValidity("");
     updateAmountValidity();
+    catType = "tinh"; // mỗi lần mở form, bấm Chồng/Vợ mặc định là "Tính"
     fCategory.value = entry ? entry.category : "ca_nhan";
     fNote.value = entry ? (entry.note || "") : "";
     updateCategoryHint();

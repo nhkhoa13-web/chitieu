@@ -1969,11 +1969,9 @@ html[data-perf="lite"] .note-clean-btn.has-search::after{ animation:none; box-sh
 
 /* --- Loại chi tiêu: chip, thấy hết 7 lựa chọn, nhóm theo người --- */
 .cat-chips{ display:flex; flex-direction:column; gap:6px; }
-.cat-row{ display:flex; align-items:center; gap:10px; }
-.cat-row-label{ flex:0 0 44px; font-size:10.5px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--text-faint); }
-.cat-row-label.ck{ color:var(--chong-soft); }
-.cat-row-label.vk{ color:var(--vk-soft); }
-.cat-row-pills{ display:flex; flex-wrap:wrap; gap:6px; min-width:0; }
+.cat-row{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+.cat-row .cat-pill{ justify-content:center; white-space:nowrap; }
+.cat-row-type .cat-pill:disabled{ opacity:.35; cursor:default; transform:none; }
 .cat-pill{
   display:inline-flex; align-items:center; gap:7px; height:38px; padding:0 13px; border-radius:12px; cursor:pointer; touch-action:manipulation;
   border:1px solid var(--border2); background:var(--surface3); color:var(--text-mid); font:inherit; font-size:13.5px;
